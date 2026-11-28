@@ -34,6 +34,11 @@
     .setline{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}.setline input{margin:4px 0;padding:9px}
     .mealphoto{width:100%;max-height:230px;object-fit:cover;border-radius:12px;margin:8px 0}
     .notice{font-size:12px;color:var(--muted);line-height:1.5}.spacer{height:6px}
+    .exercise-detail{color:var(--muted);font-size:12px;line-height:1.45;margin:6px 0 10px}
+    .exercise-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+    .exercise-actions button{padding:9px 11px;font-size:12px}
+    .swap-panel{background:#111815;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+    .swap-panel select{margin-bottom:8px}
     @media(min-width:600px){.wrap{padding-top:18px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
   </style>
 </head>
@@ -96,22 +101,130 @@
 <script>
 const DB_NAME='winterfit-local-v1', STORE='records';
 const SETTINGS={startDate:'2026-11-30',proteinGoal:120};
-let db, currentWorkout='A', pendingPhoto=null, barcodeProduct=null;
+const OVERRIDE_KEY='winterfit-exercise-overrides-v1';
+let db, currentWorkout='A', pendingPhoto=null, exerciseOverrides=loadOverrides();
+
 const plans={
  A:{title:'Brust · Rücken · Beine · Arme',ex:[
- ['Kurzhantel-Bankdrücken',3,'6–10'],['Neutraler Latzug',3,'8–12'],['Brustgestütztes Rudern',2,'8–12'],['Beinpresse',2,'8–12'],['Sitzender Beinbeuger',2,'10–15'],['Seitheben',3,'12–20'],['Trizepsdrücken',2,'10–15'],['Bizepscurls',2,'10–15']]},
+  {name:'Kurzhantel-Bankdrücken',sets:3,reps:'6–10',group:'horizontalPress'},
+  {name:'Neutraler Latzug',sets:3,reps:'8–12',group:'verticalPull'},
+  {name:'Sitzendes Kabelrudern',sets:2,reps:'8–12',group:'horizontalRow'},
+  {name:'Beinpresse',sets:2,reps:'8–12',group:'quads'},
+  {name:'Sitzender Beinbeuger',sets:2,reps:'10–15',group:'hamstrings'},
+  {name:'Seitheben',sets:3,reps:'12–20',group:'sideDelts'},
+  {name:'Trizepsdrücken am Kabel',sets:2,reps:'10–15',group:'triceps'},
+  {name:'Bizepscurls',sets:2,reps:'10–15',group:'biceps'}]},
  B:{title:'Brust · Rücken · Beine · Schulter',ex:[
- ['Horizontale Brustpresse',3,'8–12'],['Neutrale Klimmzüge / assistiert',3,'6–10'],['Brustgestütztes Rudern',2,'8–12'],['Beinstrecker',2,'10–15'],['Sitzender Beinbeuger',2,'10–15'],['Seitheben',2,'12–20'],['Reverse Pec Deck',2,'12–20'],['Pallof Press',2,'10–15 je Seite']]},
+  {name:'Horizontale Brustpresse',sets:3,reps:'8–12',group:'horizontalPress'},
+  {name:'Neutrale Klimmzüge / assistiert',sets:3,reps:'6–10',group:'verticalPull'},
+  {name:'Sitzendes Kabelrudern',sets:2,reps:'8–12',group:'horizontalRow'},
+  {name:'Beinstrecker',sets:2,reps:'10–15',group:'quads'},
+  {name:'Sitzender Beinbeuger',sets:2,reps:'10–15',group:'hamstrings'},
+  {name:'Seitheben',sets:2,reps:'12–20',group:'sideDelts'},
+  {name:'Reverse Pec Deck',sets:2,reps:'12–20',group:'rearDelts'},
+  {name:'Pallof Press',sets:2,reps:'10–15 je Seite',group:'core'}]},
  C:{title:'Brust · Lat · Beine · Arme · Core',ex:[
- ['Kabel-Flys von oben nach unten',3,'10–15'],['Einarmiger Latzug',2,'10–15'],['Brustgestütztes Rudern',2,'8–12'],['Beinpresse',2,'10–12'],['Wadenheben',2,'12–20'],['Seitheben',3,'12–20'],['Bizepscurls',2,'10–15'],['Trizepsdrücken',2,'10–15'],['Dead Bug',2,'8–12 je Seite']]}
+  {name:'Kabel-Flys von oben nach unten',sets:3,reps:'10–15',group:'chestFly'},
+  {name:'Einarmiger Latzug',sets:2,reps:'10–15',group:'verticalPull'},
+  {name:'Sitzendes Kabelrudern',sets:2,reps:'8–12',group:'horizontalRow'},
+  {name:'Beinpresse',sets:2,reps:'10–12',group:'quads'},
+  {name:'Wadenheben',sets:2,reps:'12–20',group:'calves'},
+  {name:'Seitheben',sets:3,reps:'12–20',group:'sideDelts'},
+  {name:'Bizepscurls',sets:2,reps:'10–15',group:'biceps'},
+  {name:'Trizepsdrücken am Kabel',sets:2,reps:'10–15',group:'triceps'},
+  {name:'Dead Bug',sets:2,reps:'8–12 je Seite',group:'core'}]}
 };
+
+const exerciseLibrary={
+ horizontalPress:[
+  ['Kurzhantel-Bankdrücken','Bank flach oder leicht geneigt (ca. 15°); Hanteln kontrolliert absenken, Schulterblätter stabil.'],
+  ['Horizontale Brustpresse','Sitz so einstellen, dass die Griffe etwa auf mittlerer Brusthöhe starten; kontrolliert drücken.'],
+  ['Brustpresse an der Maschine','Griffe auf mittlerer Brusthöhe; Rücken anlehnen und ohne Schwung drücken.']],
+ verticalPull:[
+  ['Neutraler Latzug','Enger bis etwa schulterbreiter Parallelgriff (zwei parallele Handflächen zueinander); zur oberen Brust ziehen, Ellbogen nach unten. Nicht hinter den Nacken ziehen.'],
+  ['Breiter Latzug im Obergriff','Obergriff etwas breiter als Schulterbreite; zur oberen Brust ziehen, nicht hinter den Nacken.'],
+  ['Klimmzüge im Neutralgriff','Parallele Griffe etwa schulterbreit; kontrolliert hochziehen und vollständig, aber ohne passives Hängen absenken.'],
+  ['Neutrale Klimmzüge / assistiert','Paralleler Griff etwa schulterbreit; Unterstützung so wählen, dass 6–10 saubere Wiederholungen möglich sind.'],
+  ['Einarmiger Latzug','Einzelgriff, Handfläche zum Körper oder leicht neutral; Ellbogen Richtung Hüfte führen, Rumpf ruhig halten.']],
+ horizontalRow:[
+  ['Sitzendes Kabelrudern','Enger neutraler Parallelgriff, etwa schulterbreit oder leicht enger; aufrecht sitzen, zum unteren Brustbein/oberen Bauch ziehen, Ellbogen nah am Körper. Ohne Schwung und ohne starkes Zurücklehnen.'],
+  ['Einarmiges Kabelrudern','Einzelgriff neutral; Ellbogen kontrolliert Richtung Hüfte führen, Becken und Oberkörper ruhig halten.'],
+  ['Kurzhantelrudern auf Schrägbank','Brust auf eine Schrägbank legen; Hanteln kontrolliert Richtung Hüfte ziehen, kein Schwung.'],
+  ['Rudern an der Maschine','Griff neutral oder entsprechend der Maschine; Brust stabil am Polster, Ellbogen kontrolliert nach hinten.']],
+ quads:[
+  ['Beinpresse','Füße etwa schulterbreit; Knie folgen der Fußrichtung, Bewegungsumfang nur so tief wie das Becken stabil bleibt.'],
+  ['Beinstrecker','Drehachse auf Kniehöhe einstellen; kontrolliert strecken und absenken.'],
+  ['Goblet Squat','Kurzhantel vor der Brust; kontrollierte Kniebeuge mit stabiler Rumpfposition.']],
+ hamstrings:[
+  ['Sitzender Beinbeuger','Drehachse auf Kniehöhe; Oberschenkelpolster fixieren, kontrolliert beugen und strecken.'],
+  ['Liegender Beinbeuger','Becken am Polster halten; kontrolliert beugen und absenken.']],
+ sideDelts:[
+  ['Seitheben','Kurzhanteln seitlich bis ungefähr Schulterhöhe anheben; Ellbogen leicht gebeugt, ohne Schwung.'],
+  ['Seitheben am Kabel','Kabel tief einstellen; Arm leicht vor dem Körper seitlich anheben, ohne Oberkörperausweichen.']],
+ triceps:[
+  ['Trizepsdrücken am Kabel','Seil oder gerade Stange; Ellbogen am Körper halten und nur den Unterarm bewegen.'],
+  ['Überkopf-Trizepsstrecken am Kabel','Seil am tiefen Kabelzug; Oberarme neben dem Kopf stabil halten und kontrolliert strecken.']],
+ biceps:[
+  ['Bizepscurls','Kurzhanteln; Oberarme ruhig am Körper, Handgelenke neutral halten.'],
+  ['Kabelcurls','Gerade Stange oder Seil am tiefen Kabelzug; Ellbogen ruhig halten.']],
+ rearDelts:[
+  ['Reverse Pec Deck','Sitz so einstellen, dass die Griffe etwa auf Schulterhöhe sind; Arme leicht gebeugt nach außen führen.'],
+  ['Face Pull am Kabel','Seil auf Gesichtshöhe; zum Gesicht ziehen, Ellbogen nach außen, Schulterblätter kontrollieren.']],
+ core:[
+  ['Pallof Press','Kabel auf Brusthöhe; seitlich zum Zug stehen, Becken stabil halten und Arme gerade nach vorn drücken.'],
+  ['Dead Bug','Lendenwirbelsäule kontrolliert stabil halten; diagonal Arm und Bein langsam absenken.']],
+ chestFly:[
+  ['Kabel-Flys von oben nach unten','Kabel hoch einstellen; Arme leicht gebeugt in einem Bogen nach unten/vorn führen.'],
+  ['Pec Deck','Sitz so einstellen, dass Oberarme etwa auf Brusthöhe sind; kontrolliert vor dem Körper zusammenführen.']],
+ calves:[
+  ['Wadenheben','Über den Vorfuß heben, oben kurz halten und Ferse kontrolliert absenken.'],
+  ['Wadenheben an der Beinpresse','Fußballen auf die Plattform; Knie leicht gebeugt und kontrollierter Bewegungsumfang.']]
+};
+
+function loadOverrides(){try{return JSON.parse(localStorage.getItem(OVERRIDE_KEY)||'{}')}catch(e){return {}}}
+function saveOverrides(){localStorage.setItem(OVERRIDE_KEY,JSON.stringify(exerciseOverrides))}
+function getExercise(workout,index){const base=plans[workout].ex[index];const selected=exerciseOverrides[workout+'-'+index];const option=selected?exerciseLibrary[base.group].find(x=>x[0]===selected):null;return {...base,name:option?option[0]:base.name}}
+function getDetails(group,name){const item=(exerciseLibrary[group]||[]).find(x=>x[0]===name);return item?item[1]:'Ausführung kontrolliert und schmerzfrei; Gelenke stabil halten und ohne Schwung arbeiten.'}
+
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
 function addRecord(record){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).add(record).onsuccess=e=>resolve(e.target.result);tx.onerror=()=>reject(tx.error)})}
 function allRecords(){return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));refresh()}
 function selectWorkout(id){currentWorkout=id;renderWorkout()}
-function renderWorkout(){const p=plans[currentWorkout];document.getElementById('workoutLabel').textContent='TRAINING '+currentWorkout;document.getElementById('workoutTitle').textContent=p.title;document.getElementById('exerciseList').innerHTML=p.ex.map((e,i)=>`<div class="exercise"><div class="row"><strong>${e[0]}</strong><span class="pill">${e[1]} Sätze · ${e[2]}</span></div><div class="setline">${Array.from({length:e[1]},(_,j)=>`<div><label>Satz ${j+1} · kg</label><input type="number" step=".5" placeholder="Gewicht" data-ex="${i}" data-set="${j}" data-field="kg"></div>`).join('')}</div><div class="setline">${Array.from({length:e[1]},(_,j)=>`<div><label>Wdh. · RIR</label><input type="text" placeholder="z. B. 8 / 2" data-ex="${i}" data-set="${j}" data-field="reps"></div>`).join('')}</div></div>`).join('')}
-async function finishSession(){const inputs=[...document.querySelectorAll('#exerciseList input')];const sets=inputs.reduce((a,x)=>{const k=x.dataset.ex+'-'+x.dataset.set;a[k]=a[k]||{};a[k][x.dataset.field]=x.value;return a},{});await addRecord({type:'workout',date:new Date().toISOString(),plan:currentWorkout,title:plans[currentWorkout].title,sets});alert('Training gespeichert.');refresh()}
+
+function renderWorkout(){
+ const p=plans[currentWorkout];
+ document.getElementById('workoutLabel').textContent='TRAINING '+currentWorkout;
+ document.getElementById('workoutTitle').textContent=p.title;
+ document.getElementById('exerciseList').innerHTML=p.ex.map((base,i)=>{
+  const e=getExercise(currentWorkout,i);
+  const options=exerciseLibrary[e.group].map(x=>`<option value="${esc(x[0])}" ${x[0]===e.name?'selected':''}>${esc(x[0])}</option>`).join('');
+  return `<div class="exercise">
+   <div class="row"><strong>${esc(e.name)}</strong><span class="pill">${e.sets} Sätze · ${e.reps}</span></div>
+   <div class="exercise-detail">${esc(getDetails(e.group,e.name))}</div>
+   <div class="exercise-actions"><button type="button" class="secondary" onclick="toggleSwap(${i})">Übung wechseln</button></div>
+   <div id="swap-${i}" class="swap-panel hidden"><label>Alternative auswählen</label><select id="choice-${i}">${options}</select><div class="row"><button type="button" onclick="applySwap(${i})">Übernehmen</button><button type="button" class="secondary" onclick="toggleSwap(${i})">Abbrechen</button></div></div>
+   <div class="setline">${Array.from({length:e.sets},(_,j)=>`<div><label>Satz ${j+1} · kg</label><input type="number" step=".5" placeholder="Gewicht" data-ex="${i}" data-set="${j}" data-field="kg"></div>`).join('')}</div>
+   <div class="setline">${Array.from({length:e.sets},(_,j)=>`<div><label>Wdh. · RIR</label><input type="text" placeholder="z. B. 8 / 2" data-ex="${i}" data-set="${j}" data-field="reps"></div>`).join('')}</div>
+  </div>`;
+ }).join('');
+}
+function toggleSwap(i){document.getElementById('swap-'+i).classList.toggle('hidden')}
+function applySwap(i){
+ const chosen=document.getElementById('choice-'+i).value;
+ const base=plans[currentWorkout].ex[i];
+ if(!exerciseLibrary[base.group].some(x=>x[0]===chosen))return;
+ exerciseOverrides[currentWorkout+'-'+i]=chosen;
+ saveOverrides();
+ renderWorkout();
+}
+async function finishSession(){
+ const inputs=[...document.querySelectorAll('#exerciseList input')];
+ const sets=inputs.reduce((a,x)=>{const k=x.dataset.ex+'-'+x.dataset.set;a[k]=a[k]||{};a[k][x.dataset.field]=x.value;return a},{});
+ const exerciseSnapshot=plans[currentWorkout].ex.map((e,i)=>{const current=getExercise(currentWorkout,i);return {name:current.name,sets:e.sets,reps:e.reps,details:getDetails(e.group,current.name)}});
+ await addRecord({type:'workout',date:new Date().toISOString(),plan:currentWorkout,title:plans[currentWorkout].title,exercises:exerciseSnapshot,sets});
+ alert('Training gespeichert.');refresh();
+}
 async function saveMeal(){const description=document.getElementById('mealDescription').value.trim();if(!description&&!pendingPhoto){alert('Bitte Foto oder Beschreibung hinzufügen.');return}await addRecord({type:'meal',date:new Date().toISOString(),description,kcal:Number(document.getElementById('mealKcal').value)||0,protein:Number(document.getElementById('mealProtein').value)||0,photo:pendingPhoto});pendingPhoto=null;document.getElementById('mealPhoto').value='';document.getElementById('photoPreview').classList.add('hidden');['mealDescription','mealKcal','mealProtein'].forEach(id=>document.getElementById(id).value='');refresh();alert('Mahlzeit lokal gespeichert.')}
 document.getElementById('mealPhoto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{pendingPhoto=reader.result;const img=document.getElementById('photoPreview');img.src=pendingPhoto;img.classList.remove('hidden')};reader.readAsDataURL(f)});
 async function lookupBarcode(){const code=document.getElementById('barcode').value.trim();if(!/^\d{8,14}$/.test(code)){alert('Bitte eine gültige EAN-Nummer eingeben.');return}const out=document.getElementById('barcodeResult');out.textContent='Suche…';try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json');const j=await r.json();if(j.status!==1)throw Error('Produkt nicht gefunden');const p=j.product;out.innerHTML=`<strong>${esc(p.product_name||'Unbekanntes Produkt')}</strong><br>pro 100 g: ${p.nutriments?.['energy-kcal_100g']??'–'} kcal · Protein ${p.nutriments?.proteins_100g??'–'} g`; }catch(e){out.textContent='Kein Produkt gefunden oder keine Internetverbindung. Daten können manuell erfasst werden.'}}
@@ -121,11 +234,32 @@ async function saveMobility(){const min=Number(document.getElementById('mobility
 async function saveMeasurement(){const weight=Number(document.getElementById('bodyWeight').value),waist=Number(document.getElementById('waist').value);if(!weight&&!waist)return alert('Bitte Gewicht oder Bauchumfang eintragen.');await addRecord({type:'measurement',date:new Date().toISOString(),weight:weight||null,waist:waist||null,note:document.getElementById('bodyNote').value});['bodyWeight','waist','bodyNote'].forEach(id=>document.getElementById(id).value='');refresh()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dayKey(d){return new Date(d).toLocaleDateString('de-DE')}
-async function refresh(){if(!db)return;const r=await allRecords(),today=new Date().toDateString(),now=new Date(),monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);const meals=r.filter(x=>x.type==='meal'&&new Date(x.date).toDateString()===today);const protein=meals.reduce((s,x)=>s+x.protein,0);const workouts=r.filter(x=>x.type==='workout'&&new Date(x.date)>=monday);const latest=[...r].filter(x=>x.type==='measurement').sort((a,b)=>b.date.localeCompare(a.date))[0];const start=new Date(SETTINGS.startDate+'T00:00:00');const week=Math.max(1,Math.min(12,Math.floor((now-start)/604800000)+1));document.getElementById('trainingCount').innerHTML=workouts.length+' <small>/ 3</small>';document.getElementById('weightMetric').innerHTML=(latest?.weight??'–')+' <small>kg</small>';document.getElementById('mealCount').textContent=meals.length+' Mahlzeiten';document.getElementById('mealsToday').textContent=meals.length;document.getElementById('proteinToday').innerHTML=protein+' <small>/ '+SETTINGS.proteinGoal+' g</small>';document.getElementById('proteinBar').style.width=Math.min(100,protein/SETTINGS.proteinGoal*100)+'%';document.getElementById('weekMetric').innerHTML=week+' <small>/ 12</small>';document.getElementById('weekBar').style.width=(week/12*100)+'%';document.getElementById('nextWorkout').textContent=workouts.length>=3?'Wochenziel erreicht – halte Regeneration und Alltag im Gleichgewicht.':'Nächste geplante Einheit: '+['A','B','C'][workouts.length%3]+'.';
-document.getElementById('mealHistory').innerHTML=meals.length?meals.map(m=>`<div class="exercise">${esc(m.description||'Mahlzeit')}<br><span class="muted">${m.kcal||'–'} kcal · ${m.protein||0} g Protein</span>${m.photo?'<img class="mealphoto" src="'+m.photo+'">':''}</div>`).join(''):'Noch nichts erfasst.';
-document.getElementById('history').innerHTML=workouts.length?workouts.slice().reverse().map(w=>`${dayKey(w.date)} · Training ${w.plan}`).join('<br>'):'Noch keine Einheiten protokolliert.';
-const hs=r.filter(x=>['cardio','sleep','mobility'].includes(x.type)).slice(-8).reverse();document.getElementById('healthHistory').innerHTML=hs.length?hs.map(x=>`${dayKey(x.date)} · ${x.type==='cardio'?x.kind+' '+x.min+' Min.':x.type==='sleep'?'Schlaf '+x.hours+' h · '+x.quality:'Mobility '+x.min+' Min.'}`).join('<br>'):'Noch keine Einträge.';
-const ms=r.filter(x=>x.type==='measurement').slice().reverse();document.getElementById('measurementHistory').innerHTML=ms.length?ms.map(x=>`${dayKey(x.date)} · ${x.weight??'–'} kg · Bauch ${x.waist??'–'} cm ${x.note?'· '+esc(x.note):''}`).join('<br>'):'Noch keine Messungen.'}
+async function refresh(){
+ if(!db)return;
+ const r=await allRecords(),today=new Date().toDateString(),now=new Date(),monday=new Date(now);
+ monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+ const meals=r.filter(x=>x.type==='meal'&&new Date(x.date).toDateString()===today);
+ const protein=meals.reduce((s,x)=>s+x.protein,0);
+ const workouts=r.filter(x=>x.type==='workout'&&new Date(x.date)>=monday);
+ const latest=[...r].filter(x=>x.type==='measurement').sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const start=new Date(SETTINGS.startDate+'T00:00:00');
+ const week=Math.max(1,Math.min(12,Math.floor((now-start)/604800000)+1));
+ document.getElementById('trainingCount').innerHTML=workouts.length+' <small>/ 3</small>';
+ document.getElementById('weightMetric').innerHTML=(latest?.weight??'–')+' <small>kg</small>';
+ document.getElementById('mealCount').textContent=meals.length+' Mahlzeiten';
+ document.getElementById('mealsToday').textContent=meals.length;
+ document.getElementById('proteinToday').innerHTML=protein+' <small>/ '+SETTINGS.proteinGoal+' g</small>';
+ document.getElementById('proteinBar').style.width=Math.min(100,protein/SETTINGS.proteinGoal*100)+'%';
+ document.getElementById('weekMetric').innerHTML=week+' <small>/ 12</small>';
+ document.getElementById('weekBar').style.width=(week/12*100)+'%';
+ document.getElementById('nextWorkout').textContent=workouts.length>=3?'Wochenziel erreicht – halte Regeneration und Alltag im Gleichgewicht.':'Nächste geplante Einheit: '+['A','B','C'][workouts.length%3]+'.';
+ document.getElementById('mealHistory').innerHTML=meals.length?meals.map(m=>`<div class="exercise">${esc(m.description||'Mahlzeit')}<br><span class="muted">${m.kcal||'–'} kcal · ${m.protein||0} g Protein</span>${m.photo?'<img class="mealphoto" src="'+m.photo+'">':''}</div>`).join(''):'Noch nichts erfasst.';
+ document.getElementById('history').innerHTML=workouts.length?workouts.slice().reverse().map(w=>`${dayKey(w.date)} · Training ${w.plan}`).join('<br>'):'Noch keine Einheiten protokolliert.';
+ const hs=r.filter(x=>['cardio','sleep','mobility'].includes(x.type)).slice(-8).reverse();
+ document.getElementById('healthHistory').innerHTML=hs.length?hs.map(x=>`${dayKey(x.date)} · ${x.type==='cardio'?x.kind+' '+x.min+' Min.':x.type==='sleep'?'Schlaf '+x.hours+' h · '+x.quality:'Mobility '+x.min+' Min.'}`).join('<br>'):'Noch keine Einträge.';
+ const ms=r.filter(x=>x.type==='measurement').slice().reverse();
+ document.getElementById('measurementHistory').innerHTML=ms.length?ms.map(x=>`${dayKey(x.date)} · ${x.weight??'–'} kg · Bauch ${x.waist??'–'} cm ${x.note?'· '+esc(x.note):''}`).join('<br>'):'Noch keine Messungen.';
+}
 document.getElementById('today').textContent=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
 openDB().then(()=>{renderWorkout();refresh()}).catch(()=>alert('Lokaler Speicher konnte nicht initialisiert werden.'));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
