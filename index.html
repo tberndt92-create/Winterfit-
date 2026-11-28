@@ -41,10 +41,10 @@
 <main class="wrap">
   <section id="home" class="page">
     <div class="grid">
-      <div class="card"><div class="muted">Trainingswoche</div><div class="metric" id="weekMetric">1 <small>/ 12</small></div><div class="progress"><i id="weekBar"></i></div><div class="sub">Dein 12-Wochen-Block</div></div>
-      <div class="card"><div class="muted">Protein-Ziel</div><div class="metric">120 <small>g / Tag</small></div><div class="sub">Orientierungswert</div></div>
-      <div class="card"><div class="muted">Training diese Woche</div><div class="metric" id="trainingCount">0 <small>/ 3</small></div><div class="sub">Krafteinheiten abgeschlossen</div></div>
-      <div class="card"><div class="muted">Gewicht zuletzt</div><div class="metric" id="weightMetric">– <small>kg</small></div><div class="sub">Manuell dokumentiert</div></div>
+      <div class="card" onclick="showPage('training')"><div class="muted">Trainingswoche</div><div class="metric" id="weekMetric">1 <small>/ 12</small></div><div class="progress"><i id="weekBar"></i></div><div class="sub">Dein 12-Wochen-Block</div></div>
+      <div class="card" onclick="showPage('nutrition')"><div class="muted">Protein-Ziel</div><div class="metric">120 <small>g / Tag</small></div><div class="sub">Orientierungswert</div></div>
+      <div class="card" onclick="showPage('training')"><div class="muted">Training diese Woche</div><div class="metric" id="trainingCount">0 <small>/ 3</small></div><div class="sub">Krafteinheiten abgeschlossen</div></div>
+      <div class="card" onclick="showPage('progress')"><div class="muted">Gewicht zuletzt</div><div class="metric" id="weightMetric">– <small>kg</small></div><div class="sub">Manuell dokumentiert</div></div>
     </div>
     <div class="card"><h2>Dein nächster Schritt</h2><div id="nextWorkout" class="sub">Starte mit Training A und protokolliere deine Arbeitssätze.</div><div class="spacer"></div><button onclick="showPage('training')">Training öffnen</button></div>
     <div class="card"><h2>Heute im Blick</h2><div class="row"><span class="muted">Ernährung</span><strong id="mealCount">0 Mahlzeiten</strong></div><div class="row" style="margin-top:12px"><span class="muted">Körperdaten</span><button class="secondary" onclick="showPage('progress')">Eintragen</button></div></div>
