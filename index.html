@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101412">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WinterFit">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>WinterFit</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101412;--panel:#1a211e;--panel2:#222c27;--line:#303b35;--text:#f2f5f2;--muted:#9ba9a0;--accent:#b5ed65;--danger:#ff8b82}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+    header{padding:22px 18px 12px;position:sticky;top:0;background:rgba(16,20,18,.96);backdrop-filter:blur(14px);z-index:5}
+    .eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase}
+    h1{font-size:27px;margin:5px 0 2px;letter-spacing:-.7px} h2{font-size:18px;margin:0 0 14px} h3{font-size:15px;margin:0 0 8px}
+    .sub{color:var(--muted);font-size:13px}.wrap{padding:10px 16px 24px;max-width:720px;margin:auto}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px}
+    .metric{font-size:26px;font-weight:750;letter-spacing:-.8px;margin:8px 0 2px}.metric small{font-size:12px;color:var(--muted);font-weight:500}
+    .muted{color:var(--muted)} .accent{color:var(--accent)} .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    button,.btn{border:0;border-radius:12px;background:var(--accent);color:#15200e;padding:12px 15px;font-weight:750;font-size:14px;cursor:pointer}
+    button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)} button.ghost{background:transparent;color:var(--muted);padding:8px}
+    button.danger{background:#492a28;color:#ffd9d5} button:disabled{opacity:.45}
+    input,textarea,select{width:100%;border:1px solid var(--line);border-radius:11px;background:#111815;color:var(--text);padding:12px;font:inherit;margin:5px 0 12px}
+    input[type=file]{padding:10px} label{display:block;color:var(--muted);font-size:12px;font-weight:650;margin-top:8px}
+    .tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(20,26,23,.97);border-top:1px solid var(--line);padding:9px 5px calc(9px + env(safe-area-inset-bottom));z-index:10}
+    .tab{background:transparent;color:var(--muted);font-size:11px;padding:7px 2px;border-radius:10px}.tab.active{color:var(--accent);background:#263126}
+    .tab span{display:block;font-size:18px;margin-bottom:3px}.hidden{display:none!important}.pill{display:inline-block;background:var(--panel2);padding:5px 9px;border-radius:20px;color:var(--muted);font-size:11px}
+    .progress{height:7px;background:#303b35;border-radius:9px;overflow:hidden;margin:10px 0}.progress i{display:block;height:100%;background:var(--accent);width:0}
+    .exercise{padding:12px 0;border-top:1px solid var(--line)} .exercise:first-child{border-top:0}
+    .setline{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}.setline input{margin:4px 0;padding:9px}
+    .mealphoto{width:100%;max-height:230px;object-fit:cover;border-radius:12px;margin:8px 0}
+    .notice{font-size:12px;color:var(--muted);line-height:1.5}.spacer{height:6px}
+    @media(min-width:600px){.wrap{padding-top:18px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<header><div class="eyebrow">12-Wochen-Winterpause</div><div class="row"><div><h1>WinterFit</h1><div class="sub" id="today"></div></div><span class="pill">Lokal auf diesem iPhone</span></div></header>
+<main class="wrap">
+  <section id="home" class="page">
+    <div class="grid">
+      <div class="card"><div class="muted">Trainingswoche</div><div class="metric" id="weekMetric">1 <small>/ 12</small></div><div class="progress"><i id="weekBar"></i></div><div class="sub">Dein 12-Wochen-Block</div></div>
+      <div class="card"><div class="muted">Protein-Ziel</div><div class="metric">120 <small>g / Tag</small></div><div class="sub">Orientierungswert</div></div>
+      <div class="card"><div class="muted">Training diese Woche</div><div class="metric" id="trainingCount">0 <small>/ 3</small></div><div class="sub">Krafteinheiten abgeschlossen</div></div>
+      <div class="card"><div class="muted">Gewicht zuletzt</div><div class="metric" id="weightMetric">– <small>kg</small></div><div class="sub">Manuell dokumentiert</div></div>
+    </div>
+    <div class="card"><h2>Dein nächster Schritt</h2><div id="nextWorkout" class="sub">Starte mit Training A und protokolliere deine Arbeitssätze.</div><div class="spacer"></div><button onclick="showPage('training')">Training öffnen</button></div>
+    <div class="card"><h2>Heute im Blick</h2><div class="row"><span class="muted">Ernährung</span><strong id="mealCount">0 Mahlzeiten</strong></div><div class="row" style="margin-top:12px"><span class="muted">Körperdaten</span><button class="secondary" onclick="showPage('progress')">Eintragen</button></div></div>
+    <p class="notice">Die App speichert deine Einträge lokal im Browser-Speicher dieses iPhones. Wird Safari-Daten gelöscht oder das Gerät verloren, können die Daten verloren gehen – wie gewünscht ohne Backup-Funktion.</p>
+  </section>
+
+  <section id="training" class="page hidden">
+    <h2>Krafttraining</h2><p class="sub">Drei Einheiten pro Woche · kontrollierte Progression · meist 1–3 Wiederholungen im Tank.</p>
+    <div class="row" style="margin:12px 0"><button class="secondary" onclick="selectWorkout('A')">Training A</button><button class="secondary" onclick="selectWorkout('B')">Training B</button><button class="secondary" onclick="selectWorkout('C')">Training C</button></div>
+    <div class="card"><div class="row"><div><span class="eyebrow" id="workoutLabel">TRAINING A</span><h2 id="workoutTitle">Brust · Rücken · Beine · Arme</h2></div><span class="pill">ca. 75 Min.</span></div><div id="exerciseList"></div><button id="finishWorkout" onclick="finishSession()">Training abschließen</button></div>
+    <div class="card"><h3>Trainingshistorie</h3><div id="history" class="sub">Noch keine Einheiten protokolliert.</div></div>
+  </section>
+
+  <section id="nutrition" class="page hidden">
+    <h2>Ernährung</h2><div class="grid"><div class="card"><div class="muted">Protein heute</div><div class="metric" id="proteinToday">0 <small>/ 120 g</small></div><div class="progress"><i id="proteinBar"></i></div></div><div class="card"><div class="muted">Mahlzeiten heute</div><div class="metric" id="mealsToday">0</div><div class="sub">Foto oder manuell</div></div></div>
+    <div class="card"><h3>Mahlzeit per Foto erfassen</h3><p class="notice">Das Foto wird gespeichert. Zutaten und Mengen musst du selbst bestätigen; die App erkennt Kalorien und Portionsgrößen nicht automatisch.</p>
+      <label>Foto aufnehmen oder auswählen</label><input id="mealPhoto" type="file" accept="image/*" capture="environment">
+      <img id="photoPreview" class="mealphoto hidden" alt="Mahlzeitenfoto">
+      <label>Beschreibung / Zutaten</label><textarea id="mealDescription" rows="2" placeholder="z. B. Hähnchenbrust, Reis, Gemüse, Soße"></textarea>
+      <div class="grid"><div><label>Kalorien (kcal)</label><input id="mealKcal" type="number" min="0" placeholder="geschätzt"></div><div><label>Protein (g)</label><input id="mealProtein" type="number" min="0" placeholder="geschätzt"></div></div>
+      <button onclick="saveMeal()">Mahlzeit speichern</button>
+    </div>
+    <div class="card"><h3>Verpacktes Lebensmittel</h3><p class="notice">Barcode-Nummer eingeben. Die Produktdaten werden online bei Open Food Facts gesucht.</p><label>Barcode (EAN)</label><input id="barcode" inputmode="numeric" placeholder="z. B. 400..."><button class="secondary" onclick="lookupBarcode()">Produkt suchen</button><div id="barcodeResult" class="sub" style="margin-top:10px"></div></div>
+    <div class="card"><h3>Heutige Mahlzeiten</h3><div id="mealHistory" class="sub">Noch nichts erfasst.</div></div>
+  </section>
+
+  <section id="health" class="page hidden">
+    <h2>Gesundheit & Regeneration</h2>
+    <div class="card"><h3>Cardio protokollieren</h3><div class="grid"><div><label>Dauer (Minuten)</label><input id="cardioMin" type="number" placeholder="30"></div><div><label>Art</label><select id="cardioType"><option>Gehen</option><option>Rad</option><option>Laufband</option><option>Joggen</option><option>Ergometer</option><option>Sonstiges</option></select></div></div><button onclick="saveCardio()">Cardio speichern</button></div>
+    <div class="card"><h3>Schlaf erfassen</h3><label>Schlafdauer (Stunden)</label><input id="sleepHours" type="number" step=".1" placeholder="z. B. 8"><label>Erholsamkeit</label><select id="sleepQuality"><option>Gut</option><option>Mittel</option><option>Schlecht</option></select><button onclick="saveSleep()">Schlaf speichern</button></div>
+    <div class="card"><h3>Mobility</h3><label>Dauer (Minuten)</label><input id="mobilityMin" type="number" placeholder="10–15"><button onclick="saveMobility()">Mobility speichern</button></div>
+    <div class="card"><h3>Letzte Einträge</h3><div id="healthHistory" class="sub">Noch keine Einträge.</div></div>
+  </section>
+
+  <section id="progress" class="page hidden">
+    <h2>Körperentwicklung</h2><div class="card"><h3>Messung eintragen</h3><div class="grid"><div><label>Gewicht (kg)</label><input id="bodyWeight" type="number" step=".1" placeholder="62.0"></div><div><label>Bauchumfang (cm)</label><input id="waist" type="number" step=".1" placeholder="optional"></div></div><label>Notiz</label><input id="bodyNote" placeholder="z. B. morgens, nüchtern"><button onclick="saveMeasurement()">Messung speichern</button></div>
+    <div class="card"><h3>Verlauf</h3><div id="measurementHistory" class="sub">Noch keine Messungen.</div></div>
+    <div class="card"><h3>12-Wochen-Struktur</h3><p class="notice">Woche 1–2: Wiedereinstieg mit reduziertem Umfang und etwa 3 RIR. Woche 3–7: schrittweise auf Zielumfang steigern. Woche 8: Belastung bei Bedarf reduzieren. Woche 9–11: weiter progressiv trainieren. Woche 12: Entwicklung auswerten.</p></div>
+  </section>
+</main>
+<nav class="tabs">
+  <button class="tab active" data-page="home" onclick="showPage('home')"><span>⌂</span>Übersicht</button>
+  <button class="tab" data-page="training" onclick="showPage('training')"><span>▣</span>Training</button>
+  <button class="tab" data-page="nutrition" onclick="showPage('nutrition')"><span>◉</span>Ernährung</button>
+  <button class="tab" data-page="health" onclick="showPage('health')"><span>♡</span>Gesundheit</button>
+  <button class="tab" data-page="progress" onclick="showPage('progress')"><span>↗</span>Fortschritt</button>
+</nav>
+<script>
+const DB_NAME='winterfit-local-v1', STORE='records';
+let db, currentWorkout='A', pendingPhoto=null, barcodeProduct=null;
+const plans={
+ A:{title:'Brust · Rücken · Beine · Arme',ex:[
+ ['Kurzhantel-Bankdrücken',3,'6–10'],['Neutraler Latzug',3,'8–12'],['Brustgestütztes Rudern',2,'8–12'],['Beinpresse',2,'8–12'],['Sitzender Beinbeuger',2,'10–15'],['Seitheben',3,'12–20'],['Trizepsdrücken',2,'10–15'],['Bizepscurls',2,'10–15']]},
+ B:{title:'Brust · Rücken · Beine · Schulter',ex:[
+ ['Horizontale Brustpresse',3,'8–12'],['Neutrale Klimmzüge / assistiert',3,'6–10'],['Brustgestütztes Rudern',2,'8–12'],['Beinstrecker',2,'10–15'],['Sitzender Beinbeuger',2,'10–15'],['Seitheben',2,'12–20'],['Reverse Pec Deck',2,'12–20'],['Pallof Press',2,'10–15 je Seite']]},
+ C:{title:'Brust · Lat · Beine · Arme · Core',ex:[
+ ['Kabel-Flys von oben nach unten',3,'10–15'],['Einarmiger Latzug',2,'10–15'],['Brustgestütztes Rudern',2,'8–12'],['Beinpresse',2,'10–12'],['Wadenheben',2,'12–20'],['Seitheben',3,'12–20'],['Bizepscurls',2,'10–15'],['Trizepsdrücken',2,'10–15'],['Dead Bug',2,'8–12 je Seite']]}
+};
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
+function addRecord(record){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).add(record).onsuccess=e=>resolve(e.target.result);tx.onerror=()=>reject(tx.error)})}
+function allRecords(){return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));refresh()}
+function selectWorkout(id){currentWorkout=id;renderWorkout()}
+function renderWorkout(){const p=plans[currentWorkout];document.getElementById('workoutLabel').textContent='TRAINING '+currentWorkout;document.getElementById('workoutTitle').textContent=p.title;document.getElementById('exerciseList').innerHTML=p.ex.map((e,i)=>`<div class="exercise"><div class="row"><strong>${e[0]}</strong><span class="pill">${e[1]} Sätze · ${e[2]}</span></div><div class="setline">${Array.from({length:e[1]},(_,j)=>`<div><label>Satz ${j+1} · kg</label><input type="number" step=".5" placeholder="Gewicht" data-ex="${i}" data-set="${j}" data-field="kg"></div>`).join('')}</div><div class="setline">${Array.from({length:e[1]},(_,j)=>`<div><label>Wdh. · RIR</label><input type="text" placeholder="z. B. 8 / 2" data-ex="${i}" data-set="${j}" data-field="reps"></div>`).join('')}</div></div>`).join('')}
+async function finishSession(){const inputs=[...document.querySelectorAll('#exerciseList input')];const sets=inputs.reduce((a,x)=>{const k=x.dataset.ex+'-'+x.dataset.set;a[k]=a[k]||{};a[k][x.dataset.field]=x.value;return a},{});await addRecord({type:'workout',date:new Date().toISOString(),plan:currentWorkout,title:plans[currentWorkout].title,sets});alert('Training gespeichert.');refresh()}
+async function saveMeal(){const description=document.getElementById('mealDescription').value.trim();if(!description&&!pendingPhoto){alert('Bitte Foto oder Beschreibung hinzufügen.');return}await addRecord({type:'meal',date:new Date().toISOString(),description,kcal:Number(document.getElementById('mealKcal').value)||0,protein:Number(document.getElementById('mealProtein').value)||0,photo:pendingPhoto});pendingPhoto=null;document.getElementById('mealPhoto').value='';document.getElementById('photoPreview').classList.add('hidden');['mealDescription','mealKcal','mealProtein'].forEach(id=>document.getElementById(id).value='');refresh();alert('Mahlzeit lokal gespeichert.')}
+document.getElementById('mealPhoto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{pendingPhoto=reader.result;const img=document.getElementById('photoPreview');img.src=pendingPhoto;img.classList.remove('hidden')};reader.readAsDataURL(f)});
+async function lookupBarcode(){const code=document.getElementById('barcode').value.trim();if(!/^\d{8,14}$/.test(code)){alert('Bitte eine gültige EAN-Nummer eingeben.');return}const out=document.getElementById('barcodeResult');out.textContent='Suche…';try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json');const j=await r.json();if(j.status!==1)throw Error('Produkt nicht gefunden');const p=j.product;out.innerHTML=`<strong>${esc(p.product_name||'Unbekanntes Produkt')}</strong><br>pro 100 g: ${p.nutriments?.['energy-kcal_100g']??'–'} kcal · Protein ${p.nutriments?.proteins_100g??'–'} g`; }catch(e){out.textContent='Kein Produkt gefunden oder keine Internetverbindung. Daten können manuell erfasst werden.'}}
+async function saveCardio(){const min=Number(document.getElementById('cardioMin').value);if(!min)return alert('Dauer fehlt.');await addRecord({type:'cardio',date:new Date().toISOString(),min,kind:document.getElementById('cardioType').value});document.getElementById('cardioMin').value='';refresh()}
+async function saveSleep(){const hours=Number(document.getElementById('sleepHours').value);if(!hours)return alert('Schlafdauer fehlt.');await addRecord({type:'sleep',date:new Date().toISOString(),hours,quality:document.getElementById('sleepQuality').value});document.getElementById('sleepHours').value='';refresh()}
+async function saveMobility(){const min=Number(document.getElementById('mobilityMin').value);if(!min)return alert('Dauer fehlt.');await addRecord({type:'mobility',date:new Date().toISOString(),min});document.getElementById('mobilityMin').value='';refresh()}
+async function saveMeasurement(){const weight=Number(document.getElementById('bodyWeight').value),waist=Number(document.getElementById('waist').value);if(!weight&&!waist)return alert('Bitte Gewicht oder Bauchumfang eintragen.');await addRecord({type:'measurement',date:new Date().toISOString(),weight:weight||null,waist:waist||null,note:document.getElementById('bodyNote').value});['bodyWeight','waist','bodyNote'].forEach(id=>document.getElementById(id).value='');refresh()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function dayKey(d){return new Date(d).toLocaleDateString('de-DE')}
+async function refresh(){if(!db)return;const r=await allRecords(),today=new Date().toDateString(),weekAgo=Date.now()-7*86400000;const meals=r.filter(x=>x.type==='meal'&&new Date(x.date).toDateString()===today);const protein=meals.reduce((s,x)=>s+x.protein,0);const workouts=r.filter(x=>x.type==='workout'&&new Date(x.date).getTime()>weekAgo);const latest=[...r].filter(x=>x.type==='measurement').sort((a,b)=>b.date.localeCompare(a.date))[0];document.getElementById('trainingCount').innerHTML=workouts.length+' <small>/ 3</small>';document.getElementById('weightMetric').innerHTML=(latest?.weight??'–')+' <small>kg</small>';document.getElementById('mealCount').textContent=meals.length+' Mahlzeiten';document.getElementById('mealsToday').textContent=meals.length;document.getElementById('proteinToday').innerHTML=protein+' <small>/ 120 g</small>';document.getElementById('proteinBar').style.width=Math.min(100,protein/120*100)+'%';document.getElementById('weekMetric').innerHTML='1 <small>/ 12</small>';document.getElementById('weekBar').style.width='8.3%';document.getElementById('nextWorkout').textContent=workouts.length>=3?'Wochenziel erreicht – halte Regeneration und Alltag im Gleichgewicht.':'Nächste geplante Einheit: '+['A','B','C'][workouts.length%3]+'.';
+document.getElementById('mealHistory').innerHTML=meals.length?meals.map(m=>`<div class="exercise">${esc(m.description||'Mahlzeit')}<br><span class="muted">${m.kcal||'–'} kcal · ${m.protein||0} g Protein</span>${m.photo?'<img class="mealphoto" src="'+m.photo+'">':''}</div>`).join(''):'Noch nichts erfasst.';
+document.getElementById('history').innerHTML=workouts.length?workouts.slice().reverse().map(w=>`${dayKey(w.date)} · Training ${w.plan}`).join('<br>'):'Noch keine Einheiten protokolliert.';
+const hs=r.filter(x=>['cardio','sleep','mobility'].includes(x.type)).slice(-8).reverse();document.getElementById('healthHistory').innerHTML=hs.length?hs.map(x=>`${dayKey(x.date)} · ${x.type==='cardio'?x.kind+' '+x.min+' Min.':x.type==='sleep'?'Schlaf '+x.hours+' h · '+x.quality:'Mobility '+x.min+' Min.'}`).join('<br>'):'Noch keine Einträge.';
+const ms=r.filter(x=>x.type==='measurement').slice().reverse();document.getElementById('measurementHistory').innerHTML=ms.length?ms.map(x=>`${dayKey(x.date)} · ${x.weight??'–'} kg · Bauch ${x.waist??'–'} cm ${x.note?'· '+esc(x.note):''}`).join('<br>'):'Noch keine Messungen.'}
+document.getElementById('today').textContent=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
+openDB().then(()=>{renderWorkout();refresh()}).catch(()=>alert('Lokaler Speicher konnte nicht initialisiert werden.'));
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
